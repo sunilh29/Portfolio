@@ -1,4 +1,4 @@
-# Jai Sai Ki - Mobile Ecosystem
+# Jai Sai Ki - Mobile App Ecosystem (Portfolio Showcase)
 
 <p align="center">
   <img src="https://img.shields.io/badge/React_Native-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React Native" />
@@ -9,83 +9,69 @@
   <img src="https://img.shields.io/badge/AWS_Lambda-FF9900?style=for-the-badge&logo=aws-lambda&logoColor=white" alt="AWS Lambda" />
 </p>
 
-## 📖 Overview
-The **Jai Sai Ki Mobile Ecosystem** consists of two interconnected React Native applications: a user-facing **Spiritual Companion App** and a powerful **Admin Portal**. 
+## 🚀 The Project
+The **Jai Sai Ki Mobile Ecosystem** is an end-to-end, serverless mobile platform built to serve a spiritual community. As the **Sole Architect and Full-Stack Developer**, I designed and engineered two interconnected React Native applications:
+1. **A User-Facing Client App:** A high-performance media consumption app for streaming audio, viewing photo galleries, and interacting with ephemeral stories.
+2. **A Secure Admin Portal:** A powerful CMS (Content Management System) that allows administrators to dynamically manage the user app's content, user roles, and push notifications without needing to trigger App Store updates.
 
-Designed with a completely serverless, zero-maintenance backend on AWS, this ecosystem allows administrators to dynamically update content, manage user roles, and trigger push notifications in real-time without ever needing to submit updates to the App Store or Google Play.
+## 🧠 Architectural Philosophy
+My primary goal was to achieve **infinite scalability with near-zero maintenance costs**. To accomplish this, I completely bypassed traditional backend frameworks (like Node.js/Express) and engineered a **Zero-Backend Architecture**. 
 
----
-
-## 📱 The User App (Client)
-The user-facing application serves as a centralized spiritual hub for streaming devotional audio, viewing photo galleries, watching ephemeral stories, and keeping track of important dates via a customized Tipno (calendar).
-
-### Key Features
-* **High-Quality Audio Streaming:** Users can browse through various Bhajan albums and stream devotional audio tracks seamlessly. Features integrated audio controls, album artwork, and dynamic data mapping from Amazon DynamoDB.
-* **Immersive Image Gallery:** A fast, responsive masonry-style image gallery fetching high-resolution images dynamically from AWS S3.
-* **Ephemeral Stories:** An engaging, Instagram-style "Stories" feature displaying short-lived visual updates. Driven by an intelligent backend that automatically expires and cleans up old stories via an AWS Lambda cron job.
-* **Tipno (Devotional Calendar):** Keeps users informed about upcoming spiritual dates, festivals, and events.
-* **Real-time Push Notifications:** Alerts users instantly when new Bhajans, Stories, or Gallery items are published via an integrated FCM Lambda function.
-* **Remote Configuration:** The app reads a remote `config.json` file from S3 upon launch. This allows administrators to dynamically redirect buttons (such as linking out to the official YouTube channel) on the fly.
+Both mobile applications communicate directly and securely with AWS Managed Services (S3, DynamoDB, Cognito) using strictly scoped IAM roles and JWT-based authentication.
 
 ---
 
-## 🛠 The Admin Portal
-The Admin application is a highly secure, role-based tool built to manage the content, users, and configuration for the user-facing mobile application. 
+## 💻 Technical Achievements & Engineering Challenges
 
-### Key Features
-* **Fine-Grained Role-Based Access Control (RBAC):** Powered by **AWS Cognito**, the app utilizes a strict, highly granular permissions system. Specific roles (e.g., `UploadBhajanAdmins`, `ManageGalleryAdmins`) instantly toggle UI elements and capabilities.
-* **Auto-Migrating User Management:** Super Admins can create users, reset passwords, and edit user roles on the fly using a dynamic UI that communicates directly with AWS Cognito APIs to intelligently add/remove roles without recreating profiles.
-* **Content Management (Bhajans & Gallery):** Admins can upload, edit, reorder, and delete media content with direct, secure multipart uploads to S3 buckets.
-* **Smart Album Sorting:** Swap item positions to reorder lists, edit album covers, and instantly cascade image updates to all children items across DynamoDB.
-* **Integrated Push Notifications:** Deeply integrated with AWS Lambda to automatically broadcast Push Notifications to end-users whenever an admin uploads new content.
+### 1. Granular Role-Based Access Control (RBAC) System
+I implemented a highly granular permissions system utilizing **AWS Cognito User Pools**.
+* **The Challenge:** The community needed different tiers of administrators (e.g., users who can upload Bhajans but cannot delete them, vs. SuperAdmins who can do both).
+* **The Solution:** I engineered a dynamic UI that communicates directly with Cognito APIs to manage fine-grained roles (`UploadBhajanAdmins`, `ManageGalleryAdmins`, etc.). I built an auto-migrating algorithm that intelligently diffs a user's current AWS roles against their new UI-selected roles, executing precise `AdminAddUserToGroup` and `AdminRemoveUserFromGroup` commands on the fly without ever requiring the user profile to be recreated.
 
----
+### 2. NoSQL Array Sorting & Relationship Cascading
+Managing ordered lists and relational data in a NoSQL database (DynamoDB) presents unique challenges compared to SQL.
+* **Smart Reordering:** To allow admins to reorder albums in the UI, I developed a custom positional swapping algorithm that performs atomic dual `UpdateCommand` calls using a `serialNumber` attribute.
+* **Data Cascading:** When an admin changes a parent Album's cover image, I wrote optimized asynchronous batch routines that instantly scan and cascade the `albumImage` update down to every single child item belonging to that album, ensuring UI consistency across the entire user base.
 
-## 🏗 Tech Stack & Architecture
+### 3. Solving the React Native + AWS SDK Environment Gap
+* **The Challenge:** The modern AWS SDK (`@aws-sdk/client-*`) relies heavily on Node.js core modules (`fs`, `net`, `tls`, `dns`) which do not exist inside React Native's JavaScriptCore engine.
+* **The Solution:** I modified the Metro Bundler configuration (`metro.config.js`), utilized `node-libs-react-native`, and injected a custom `mock.js` resolver to seamlessly polyfill and fake out Node.js built-ins. This allowed the app to securely utilize enterprise-grade AWS SDKs natively on iOS and Android.
 
-### Frontend
-* **Framework:** React Native, TypeScript
-* **Navigation:** React Navigation
-* **Audio Processing:** React Native Track Player / Expo Audio
+### 4. Dynamic Remote Configuration
+* **The Challenge:** Hardcoding links (like YouTube channel URLs) requires submitting a new app build to Apple/Google every time the link changes.
+* **The Solution:** I built a remote configuration pipeline where the Admin App writes a lightweight `config.json` directly to an S3 bucket. The User App hydrates its global state from this S3 JSON on launch, enabling instantaneous, over-the-air UI and behavioral updates.
 
-### Serverless Backend (AWS)
-* **Authentication:** AWS Cognito (Identity Pools & User Pools) securely handles the JWT generation and RBAC logic.
-* **Storage:** AWS S3 (Stores images, audio, JSON configs, and ephemeral stories)
-* **Database:** Amazon DynamoDB (NoSQL database mapped directly to React Native for high-performance querying)
-* **Serverless Functions:** AWS Lambda (Handles Push Notifications and scheduled S3 garbage collection for expired stories)
-
-### Technical Highlights
-* **Zero-Backend Architecture:** The user app is architected as a pure client that communicates securely and exclusively with AWS services, resulting in incredibly low latency and zero server-maintenance costs.
-* **Optimized Reordering Logic:** Developed a custom sorting algorithm to safely exchange the positions of items in DynamoDB by performing dual `UpdateCommand` calls using a `serialNumber` attribute.
-* **Secure Metro Bundler configuration:** Utilized `node-libs-react-native` and injected custom mocks to securely run Node.js-specific AWS SDK core modules seamlessly inside the React Native JavaScriptCore engine.
+### 5. Automated Ephemeral "Stories" Lifecycle
+* I implemented an Instagram-style "Stories" feature. To prevent the S3 bucket from filling up with expired media, I architected an **AWS EventBridge Cron Job** that triggers a serverless **AWS Lambda** function every midnight to parse the stories JSON, automatically delete expired S3 image blobs, and sync the database.
 
 ---
 
-## 🏃‍♂️ Running Locally
+## 🛠 The Tech Stack Deep Dive
 
-To run either the User App or the Admin Portal locally:
+* **Frontend Framework:** React Native (TypeScript) for cross-platform iOS & Android deployment.
+* **Navigation & State:** React Navigation, Context API.
+* **Media Processing:** React Native Track Player for background audio streaming; optimized masonry layouts for the image gallery.
+* **Authentication:** AWS Cognito (Identity Pools for AWS resource access, User Pools for RBAC).
+* **Database:** Amazon DynamoDB (NoSQL).
+* **Storage:** Amazon S3 (Multipart uploads for heavy media).
+* **Event-Driven Architecture:** AWS Lambda integrated with Firebase Cloud Messaging (FCM) to trigger instant Push Notifications to the user base whenever an Admin uploads new content to S3.
 
-1. Navigate to the respective project directory.
-2. Install dependencies:
+---
+
+## 💡 What I Learned
+Building this ecosystem end-to-end forced me to deeply understand the nuances of **Identity and Access Management (IAM)**, the limitations and powers of **Serverless NoSQL**, and the complexities of **React Native Build Systems**. It honed my ability to make architectural tradeoffs that prioritize speed, cost-efficiency, and developer experience.
+
+---
+
+### 📥 Running Locally (For Reviewers)
+
+1. Clone the repository and install dependencies:
    ```bash
    yarn install
    ```
-3. Set up your `.env` file with your AWS credentials (required for Admin App):
-   ```env
-   AWS_REGION=your_region
-   S3_BHAJANS_BUCKET_NAME=your_bucket
-   S3_GALLERY_BUCKET_NAME=your_bucket
-   LAMBDA_FCM_URL=your_lambda_url
-   COGNITO_USER_POOL_ID=your_pool_id
-   COGNITO_CLIENT_ID=your_client_id
-   COGNITO_IDENTITY_POOL_ID=your_identity_id
-   ```
-4. Run the application:
+2. For the Admin Portal, an `.env` file with corresponding AWS Cognito/S3 access keys is required.
+3. Start the Metro Bundler and launch the app:
    ```bash
-   npx react-native run-ios
-   # or
-   npx react-native run-android
+   npx react-native start
+   npx react-native run-ios # or run-android
    ```
-
----
-*Built with ❤️ for the Jai Sai Ki community.*
