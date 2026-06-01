@@ -9,6 +9,10 @@
   <img src="https://img.shields.io/badge/AWS_Lambda-FF9900?style=for-the-badge&logo=aws-lambda&logoColor=white" alt="AWS Lambda" />
 </p>
 
+> [!NOTE]  
+> **Repository Access & Security Notice**  
+> Due to the sensitive nature of the community data, user consent, and proprietary AWS backend configurations, the source code for this ecosystem is kept in **private repositories**. This README serves as a high-level portfolio showcase. **If you are a recruiter or technical reviewer and would like to review the source code, please connect with me directly or send a request, and I would be happy to grant you temporary collaborator access or schedule a code walkthrough.**
+
 ## 🚀 The Project
 The **Jai Sai Ki Mobile Ecosystem** is an end-to-end, serverless mobile platform built to serve a spiritual community. As the **Sole Architect and Full-Stack Developer**, I designed and engineered two interconnected React Native applications:
 1. **A User-Facing Client App:** A high-performance media consumption app for streaming audio, viewing photo galleries, and interacting with ephemeral stories.
