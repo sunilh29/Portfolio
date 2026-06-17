@@ -48,6 +48,20 @@ Managing ordered lists and relational data in a NoSQL database (DynamoDB) presen
 ### 5. Automated Ephemeral "Stories" Lifecycle
 * I implemented an Instagram-style "Stories" feature. To prevent the S3 bucket from filling up with expired media, I architected an **AWS EventBridge Cron Job** that triggers a serverless **AWS Lambda** function every midnight to parse the stories JSON, automatically delete expired S3 image blobs, and sync the database.
 
+### 6. Robust Internationalization (MIME Encoding Parsing)
+* **The Challenge:** When uploading files with Hindi metadata, the AWS SDK automatically applied `RFC 2047` MIME-word encoding (e.g., `?UTF-8?B?...?=`) to HTTP headers, which were then blindly synced into DynamoDB.
+* **The Solution:** I engineered a lightweight, universal decoding interceptor injected into the data-fetching layer of both the Admin and User apps. This instantly parses and resolves Base64 MIME blocks back into crisp, readable Unicode characters right before rendering.
+
+### 7. Real-Time YouTube Live Stream Verification
+* **The Challenge:** YouTube's PubSubHubbub webhooks often send premature notifications for scheduled broadcasts, and the User App's scraper would falsely identify "Upcoming" videos as "Live".
+* **The Solution:** I refactored the backend Lambda to rigorously verify the `liveStreamingDetails.actualStartTime` property using the YouTube Data API. For the User App, I wrote a strict HTML scraping algorithm that safely disregards `"isUpcoming":true` or offline states, ensuring the Live Banner only triggers when a stream is actively transmitting data.
+
+### 8. Streamlined UX & Native Media Pickers
+* Upgraded the Admin portal's media selection experience by swapping generic file explorers with native iOS Photos integrations (`react-native-image-picker`). Implemented intelligent predictive input that auto-populates existing albums, dynamically hiding redundant image upload prompts unless a completely new album is created.
+
+### 9. Extended RBAC & CDN Integration
+* Scaled media delivery by migrating raw S3 links to an **AWS CloudFront** distribution network, drastically reducing latency and egress costs. Additionally, expanded the Cognito Role structure to include dedicated `AnalyticsAdmin` delegations.
+
 ---
 
 ## 🛠 The Tech Stack Deep Dive
@@ -57,7 +71,7 @@ Managing ordered lists and relational data in a NoSQL database (DynamoDB) presen
 * **Media Processing:** React Native Track Player for background audio streaming; optimized masonry layouts for the image gallery.
 * **Authentication:** AWS Cognito (Identity Pools for AWS resource access, User Pools for RBAC).
 * **Database:** Amazon DynamoDB (NoSQL).
-* **Storage:** Amazon S3 (Multipart uploads for heavy media).
+* **Storage & Delivery:** Amazon S3 (Multipart uploads) & AWS CloudFront (CDN routing).
 * **Event-Driven Architecture:** AWS Lambda integrated with Firebase Cloud Messaging (FCM) to trigger instant Push Notifications to the user base whenever an Admin uploads new content to S3.
 
 ---
