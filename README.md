@@ -62,6 +62,21 @@ Managing ordered lists and relational data in a NoSQL database (DynamoDB) presen
 ### 9. Extended RBAC & CDN Integration
 * Scaled media delivery by migrating raw S3 links to an **AWS CloudFront** distribution network, drastically reducing latency and egress costs. Additionally, expanded the Cognito Role structure to include dedicated `AnalyticsAdmin` delegations.
 
+### 10. Native iOS App Icon Badging (Notification Service Extension)
+* **The Challenge:** React Native cannot natively increment the iOS app icon badge count when the app is fully terminated, as the JavaScript engine is not running during background push notification delivery.
+* **The Solution:** I dropped down into native iOS development and engineered a custom **Notification Service Extension** in Swift. This intercepts the incoming FCM payload at the OS level, reads the current badge count from `NSUserDefaults` via a shared App Group, increments it, and updates the app icon before delivering the notification. I then built a custom Objective-C/Swift bridge (`BadgeModule`) allowing the React Native frontend to reset the OS-level badge counter back to zero upon app launch.
+
+### 11. Advanced Webhook Filtering for Ephemeral Subscriptions
+* **The Challenge:** Our YouTube WebSub (PubSubHubbub) webhook receiver was sending "ghost" push notifications to users for YouTube channels the admins had recently unsubscribed from, due to Google's WebSub leases persisting for up to 10 days.
+* **The Solution:** I re-architected the AWS Lambda webhook receiver to dynamically fetch the active `youtube.json` configuration directly from Amazon S3 on every invocation. It performs a real-time diff against the incoming webhook's `channelId`, instantly dropping payloads for legacy subscriptions and only processing active ones.
+
+### 12. Uninterrupted Foreground Media Playback
+* Engineered a native Android Foreground Service (`FOREGROUND_SERVICE_MEDIA_PLAYBACK`) integration for the audio engine. This guarantees uninterrupted audio streaming for divine Bhajans and Satsangs even when the app is backgrounded or the device screen is locked, seamlessly hooking into the OS-level lock screen media controls.
+
+### 13. Automated WebSub Hub Synchronization via S3 Triggers
+* **The Challenge:** When an administrator adds or removes a monitored YouTube channel in the Admin Portal, we need to immediately dispatch subscription or unsubscription lease requests to the Google WebSub Hub to begin (or stop) receiving Live broadcast webhooks.
+* **The Solution:** I engineered a serverless **AWS Lambda S3 Trigger**. The moment an admin updates the configuration via the CMS, this Lambda function is invoked asynchronously. It parses the new S3 JSON payload and automatically executes the appropriate PubSubHubbub subscription/unsubscription POST requests. This architecture completely decouples the Admin frontend from Google's complex backend networking requirements, making the experience instantaneous for the admin.
+
 ---
 
 ## 🛠 The Tech Stack Deep Dive
