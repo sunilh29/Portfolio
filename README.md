@@ -48,9 +48,9 @@ Managing ordered lists and relational data in a NoSQL database (DynamoDB) presen
 ### 5. Automated Ephemeral "Stories" Lifecycle
 * I implemented an Instagram-style "Stories" feature. To prevent the S3 bucket from filling up with expired media, I architected an **AWS EventBridge Cron Job** that triggers a serverless **AWS Lambda** function every midnight to parse the stories JSON, automatically delete expired S3 image blobs, and sync the database.
 
-### 6. Robust Internationalization (MIME Encoding Parsing)
-* **The Challenge:** When uploading files with Hindi metadata, the AWS SDK automatically applied `RFC 2047` MIME-word encoding (e.g., `?UTF-8?B?...?=`) to HTTP headers, which were then blindly synced into DynamoDB.
-* **The Solution:** I engineered a lightweight, universal decoding interceptor injected into the data-fetching layer of both the Admin and User apps. This instantly parses and resolves Base64 MIME blocks back into crisp, readable Unicode characters right before rendering.
+### 6. Robust Internationalization & Base64 UTF-8 Decoding
+* **The Challenge:** Storing complex Hindi (Devanagari) characters and metadata natively in AWS DynamoDB and transferring them over HTTP often led to character corruption or unpredictable AWS SDK encoding behavior (like aggressive MIME-word transformations).
+* **The Solution:** To ensure absolute Unicode safety, I standardized a payload pipeline where all internationalized strings are securely Base64-encoded prior to transmission. On the client side (React Native), because the JavaScriptCore engine lacks native `TextDecoder` support, I implemented a highly-performant `decodeURIComponent(escape(atob(payload)))` algorithm within the data-fetching layer. This securely forces accurate UTF-8 byte translation and guarantees that crisp, readable Hindi characters are rendered flawlessly across both iOS and Android.
 
 ### 7. Real-Time YouTube Live Stream Verification
 * **The Challenge:** YouTube's PubSubHubbub webhooks often send premature notifications for scheduled broadcasts, and the User App's scraper would falsely identify "Upcoming" videos as "Live".
